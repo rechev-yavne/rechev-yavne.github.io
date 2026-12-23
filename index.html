@@ -258,7 +258,7 @@ rec.start();
 }
 async function ask(me, question, parse, retry) {
 for (let i = 0; i < 3; i++) {
-await say(i ? retry : question);
+await say(!i ? question : typeof retry === 'function' ? retry() : retry);
 if (me !== run) return null;
 const a = parse(await listen());
 if (me !== run) return null;
@@ -275,7 +275,7 @@ heard(); show('voice');
 $('toPen').hidden = false;
 $('toPen').onclick = () => openPen(r.vehicle, r.fault);
 try {
-r.vehicle = await ask(me, 'שלום, מה מספר הרכב?', vehicleFrom, 'לא שמעתי מספר. מה מספר הרכב?');
+let last = ''; const exact = t => { const n = vehicleFrom(t), ok = n.length === 7 || n.length === 8 || (n && n === last); last = n; return ok ? n : ''; }; const again = () => last ? 'קלטתי ' + [...last].join(' ') + '. זה לא מספר רכב מלא. נא לומר שוב, ספרה אחרי ספרה' : 'לא קלטתי מספר. נא לומר שוב את מספר הרכב, ספרה אחרי ספרה'; r.vehicle = await ask(me, 'שלום, מה מספר הרכב?', exact, again);
 if (!r.vehicle) return;
 heard();
 r.fault = await ask(me, 'תודה, מה התקלה?', text, 'לא שמעתי. מה התקלה?');
@@ -293,7 +293,7 @@ finish(r, s); say(MSG[s]);
 } catch (e) {
 if (me !== run) return;
 openPen(r.vehicle, r.fault);
-$('penErr').textContent = e.message === 'not-allowed' || e.message === 'service-not-allowed' ? 'אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן, או לדווח כאן בכתב.' : 'הזיהוי הקולי לא הצליח (' + e.message + '). אפשר להשלים את הדיווח בכתב.';
+$('penErr').textContent = e.message === 'not-allowed' || e.message === 'service-not-allowed' ? 'אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן, או לדווח כאן בכתב.' : e.message === 'no-answer' && !r.vehicle ? 'לא הצלחתי לקלוט מספר רכב מדויק. אפשר להקליד אותו כאן.' : 'הזיהוי הקולי לא הצליח (' + e.message + '). אפשר להשלים את הדיווח בכתב.';
 }
 }
 let installEvent = null;
