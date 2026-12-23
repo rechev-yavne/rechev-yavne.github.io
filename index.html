@@ -244,12 +244,12 @@ return new Promise((ok, fail) => {
 const rec = new SR(); activeRec = rec;
 rec.lang = 'he-IL'; rec.interimResults = true; rec.maxAlternatives = 1;
 let text = '', err = '';
-const t = setTimeout(() => { try { rec.stop(); } catch (e) {} }, 20000);
-rec.onresult = e => { text = e.results[e.results.length - 1][0].transcript.trim() || text; $('state').textContent = text; };
+let over = false, t = setTimeout(() => end(), 12000);
+rec.onresult = e => { if (over) return; const last = e.results[e.results.length - 1]; text = last[0].transcript.trim() || text; $('state').textContent = text; clearTimeout(t); t = setTimeout(() => end(), last.isFinal ? 400 : 2500); };
 rec.onerror = e => { err = e.error; };
-rec.onend = () => {
-clearTimeout(t); $('ring').classList.remove('on'); $('state').textContent = '';
-if (activeRec === rec) activeRec = null;
+const end = rec.onend = () => {
+if (over) return; over = true; clearTimeout(t);
+if (activeRec === rec) { activeRec = null; $('ring').classList.remove('on'); $('state').textContent = ''; try { rec.abort(); } catch (e) {} }
 if (!text && err && err !== 'no-speech' && err !== 'aborted') fail(new Error(err)); else ok(text);
 };
 $('ring').classList.add('on'); $('state').textContent = 'מקשיב...';
