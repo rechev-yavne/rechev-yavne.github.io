@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123e56">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="apple-mobile-web-app-title" content="תקלות רכב">
+<title>דיווח תקלות רכב</title>
+<style>
+:root{--navy:#123e56;--ink:#15252e;--muted:#52656f;--bg:#eef3f5;--amber:#f2a33a;--red:#b3261e;--green:#1c6e43}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,"Segoe UI",Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+header{background:var(--navy);color:#fff;padding:14px 18px;padding-top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:20px;margin:0}
+header button{background:none;border:1px solid #ffffff88;color:#fff;border-radius:8px;font:inherit;font-size:16px;padding:8px 14px;min-height:44px}
+#queue{padding:10px 18px;font-size:16px;background:#ffe9c7}
+main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:18px;display:flex;flex-direction:column}
+section{flex:1;display:flex;flex-direction:column;gap:16px}
+h2{margin:4px 0 0;font-size:24px}
+label{font-weight:600;display:block;margin-bottom:6px}
+input,textarea{width:100%;font:inherit;font-size:20px;padding:14px;border:2px solid #9fb2bc;border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+input:focus,textarea:focus{outline:3px solid var(--amber);border-color:var(--navy)}
+input[type=tel]{direction:ltr;text-align:right}
+.primary{background:var(--navy);color:#fff;border:0;border-radius:12px;font:inherit;font-size:22px;font-weight:700;padding:16px;min-height:60px;width:100%}
+.plain{background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:12px;font:inherit;padding:12px;min-height:52px;width:100%}
+button{cursor:pointer}
+button:disabled{opacity:.55}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.big{flex:1;min-height:210px;border:0;border-radius:22px;color:#fff;font:inherit;font-size:26px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px}
+.big svg{width:min(42vw,150px);height:auto}
+#goPen{background:#1f6a8c}
+#goMic{background:#b4530f}
+.err{color:var(--red);font-weight:600;margin:0}
+.error-slot{min-height:27px}
+#who{color:var(--muted);margin:0}
+.link{background:none;border:0;color:var(--navy);text-decoration:underline;font:inherit;padding:8px;min-height:44px}
+#voice{text-align:center;align-items:center}
+#ring{width:150px;height:150px;border-radius:50%;background:#8496a0;display:grid;place-items:center;margin-top:12px}
+#ring svg{width:84px}
+#ring.on{background:#b4530f;outline:10px solid #b4530f44}
+#prompt{font-size:27px;font-weight:700;margin:0}
+#state{color:var(--muted);margin:0;min-height:27px}
+dl{width:100%;margin:0;background:#fff;border-radius:14px;padding:4px 16px;text-align:right}
+dl div{display:flex;gap:10px;padding:10px 0}
+dl div+div{border-top:1px solid #dbe4e8}
+dt{color:var(--muted);flex:none;width:100px}
+dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+#done{justify-content:center;text-align:center}
+#doneIcon{font-size:76px;line-height:1;color:var(--green)}
+#done.wait #doneIcon{color:#9a5a00}
+</style>
+</head>
+<body>
+<header><h1>דיווח תקלות רכב</h1><button id="back" hidden>חזרה</button></header>
+<div id="queue" role="status" hidden></div>
+<main>
+<section id="profile" hidden>
+<h2>שלום, נעים להכיר</h2>
+<form id="profileForm" novalidate style="display:contents">
+<div><label for="name">שם הנהג</label><input id="name" autocomplete="name" maxlength="100"></div>
+<div><label for="phone">מספר טלפון</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></div>
+<div class="error-slot"><p class="err" id="profileErr" role="alert"></p></div>
+<button class="primary">שמירה</button>
+</form>
+</section>
+<section id="home" hidden>
+<p id="who"></p>
+<button class="plain" id="install" hidden>הוספת אייקון למסך הבית</button>
+<button class="big" id="goPen">
+<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M14 106l8-30 58-58a8 8 0 0 1 11 0l11 11a8 8 0 0 1 0 11L44 98z" fill="#fff"/><path d="M71 27l22 22" stroke="#1f6a8c" stroke-width="5"/><path d="M14 106l8-30 22 22z" fill="#f2a33a"/><path d="M14 106l3-11 8 8z" fill="#15252e"/><path d="M58 108h48" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
+דיווח בכתב
+</button>
+<button class="big" id="goMic">
+<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="41" y="8" width="38" height="66" rx="19" fill="#fff"/><path d="M50 28h20M50 41h20M50 54h20" stroke="#b4530f" stroke-width="4" stroke-linecap="round"/><path d="M26 54v4a34 34 0 0 0 68 0v-4M60 92v18M40 111h40" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>
+דיווח בקול
+</button>
+</section>
+<section id="pen" hidden>
+<h2>דיווח תקלה</h2>
+<form id="penForm" novalidate style="display:contents">
+<div><label for="vehicle">מספר רכב</label><input id="vehicle" inputmode="numeric" autocomplete="off" maxlength="30"></div>
+<div><label for="fault">תקלה</label><textarea id="fault" maxlength="1500"></textarea></div>
+<div id="wheelBox" hidden><label for="wheel">באיזה גלגל?</label><input id="wheel" autocomplete="off" maxlength="200"></div>
+<div class="error-slot"><p class="err" id="penErr" role="alert"></p></div>
+<button class="primary" id="send">הזן</button>
+</form>
+</section>
+<section id="voice" hidden>
+<div id="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="41" y="8" width="38" height="66" rx="19" fill="#fff"/><path d="M26 54v4a34 34 0 0 0 68 0v-4M60 92v18M40 111h40" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div>
+<p id="prompt"></p>
+<p id="state" role="status"></p>
+<dl id="heard" hidden></dl>
+<button class="plain" id="toPen">מעבר לכתיבה</button>
+</section>
+<section id="done" hidden>
+<div id="doneIcon" aria-hidden="true"></div>
+<h2 id="doneText" role="status"></h2>
+<dl id="summary"></dl>
+<button class="primary" id="home2">למסך הראשי</button>
+</section>
+</main>
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzSZ2jhhDNlN58EyUM767Fm7MheZZ97962W40yO0cEHD64ZHdn8pTehPioSe1AJ3LY/exec';
+const $ = id => document.getElementById(id);
+const store = {
+get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+let driver = store.get('driver', null);
+let run = 0;
+let activeRec = null;
+function show(id) {
+document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id);
+$('back').hidden = id === 'home' || (id === 'profile' && !driver);
+if (id === 'home') {
+$('who').textContent = 'שלום, ' + driver.name + ' ';
+const b = document.createElement('button');
+b.className = 'link'; b.textContent = 'שינוי פרטים';
+b.onclick = () => { $('name').value = driver.name; $('phone').value = driver.phone; show('profile'); };
+$('who').append(b);
+}
+scrollTo(0, 0);
+}
+function stopVoice() {
+run++;
+if (activeRec) { try { activeRec.abort(); } catch (e) {} activeRec = null; }
+if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function goHome() { stopVoice(); show(driver ? 'home' : 'profile'); }
+const isPuncture = t => t.replace(/[^א-ת]/g, '').includes('פנצר');
+const fullFault = r => r.wheel ? r.fault + ' - גלגל: ' + r.wheel : r.fault;
+function uuid() {
+if (crypto.randomUUID) return crypto.randomUUID();
+const h = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+return [h.slice(0,8), h.slice(8,12), h.slice(12,16), h.slice(16,20), h.slice(20)].join('-');
+}
+const DIGITS = {'אפס':0,'אחת':1,'אחד':1,'שתיים':2,'שתים':2,'שניים':2,'שלוש':3,'ארבע':4,'חמש':5,'שש':6,'שבע':7,'שמונה':8,'תשע':9};
+function vehicleFrom(text) {
+return text.split(/[\s,.\-]+/).map(w => w in DIGITS ? DIGITS[w] : w).join('').replace(/\D/g, '');
+}
+function fill(dl, rows) {
+dl.replaceChildren(...rows.map(([k, v]) => {
+const d = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd');
+t.textContent = k; x.textContent = v; d.append(t, x); return d;
+}));
+dl.hidden = !rows.length;
+}
+async function post(report) {
+const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
+try {
+const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(report), signal: c.signal });
+const j = await res.json();
+return j.ok === true && j.id === report.id;
+} catch (e) { return false; } finally { clearTimeout(t); }
+}
+function showQueue() {
+const n = store.get('queue', []).length;
+$('queue').hidden = !n;
+$('queue').textContent = n === 1 ? 'דיווח אחד ממתין לשליחה' : n + ' דיווחים ממתינים לשליחה';
+}
+let flushing = false;
+async function flush() {
+if (flushing) return;
+flushing = true;
+for (const r of store.get('queue', [])) {
+if (!await post(r)) break;
+store.set('queue', store.get('queue', []).filter(x => x.id !== r.id));
+showQueue();
+}
+flushing = false; showQueue();
+}
+async function submit(r) {
+const report = { id: uuid(), time: new Date().toISOString(), driver: driver.name, phone: driver.phone, vehicle: r.vehicle, fault: fullFault(r) };
+if (await post(report)) return 'sent';
+const ok = store.set('queue', [...store.get('queue', []), report]);
+showQueue();
+return ok ? 'saved' : 'failed';
+}
+const MSG = {
+sent: 'תודה, התקלה נשלחה בהצלחה',
+saved: 'התקלה עוד לא נשלחה. היא נשמרה בטלפון ותישלח כשהאפליקציה תהיה פתוחה ויהיה חיבור',
+failed: 'התקלה לא נשלחה. נסו שוב'
+};
+function finish(r, status) {
+$('done').classList.toggle('wait', status !== 'sent');
+$('doneIcon').textContent = status === 'sent' ? '✓' : '!';
+$('doneText').textContent = MSG[status];
+fill($('summary'), [['מספר רכב', r.vehicle], ['תקלה', fullFault(r)]]);
+show('done');
+}
+$('profileForm').onsubmit = e => {
+e.preventDefault();
+const name = $('name').value.trim(), phone = $('phone').value.trim();
+const digits = phone.replace(/\D/g, '');
+if (!name) { $('profileErr').textContent = 'יש למלא את שם הנהג'; $('name').focus(); return; }
+if (digits.length < 9 || digits.length > 12) { $('profileErr').textContent = 'יש למלא מספר טלפון תקין'; $('phone').focus(); return; }
+$('profileErr').textContent = '';
+driver = { name: name, phone: phone }; store.set('driver', driver); show('home');
+};
+function openPen(v, f) {
+stopVoice();
+$('vehicle').value = v || ''; $('fault').value = f || ''; $('wheel').value = ''; $('penErr').textContent = '';
+$('wheelBox').hidden = !isPuncture(f || '');
+show('pen'); (v ? $('fault') : $('vehicle')).focus();
+}
+$('fault').oninput = () => { $('wheelBox').hidden = !isPuncture($('fault').value); };
+$('penForm').onsubmit = async e => {
+e.preventDefault();
+if ($('send').disabled) return;
+const r = { vehicle: $('vehicle').value.trim(), fault: $('fault').value.trim(), wheel: '' };
+const bad = (m, id) => { $('penErr').textContent = m; $(id).focus(); };
+if (!r.vehicle) return bad('יש למלא מספר רכב', 'vehicle');
+if (!r.fault) return bad('יש לכתוב מה התקלה', 'fault');
+if (isPuncture(r.fault)) {
+r.wheel = $('wheel').value.trim();
+if (!r.wheel) { $('wheelBox').hidden = false; return bad('באיזה גלגל הפנצ׳ר?', 'wheel'); }
+}
+$('penErr').textContent = ''; $('send').disabled = true; $('send').textContent = 'שולח...';
+const s = await submit(r);
+$('send').disabled = false; $('send').textContent = 'הזן';
+finish(r, s);
+};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function say(text) {
+$('prompt').textContent = text; $('state').textContent = ''; $('ring').classList.remove('on');
+return new Promise(ok => {
+if (!window.speechSynthesis) return setTimeout(ok, 1200);
+const u = new SpeechSynthesisUtterance(text);
+u.lang = 'he-IL';
+const v = speechSynthesis.getVoices().find(x => /^(he|iw)/i.test(x.lang));
+if (v) u.voice = v;
+const t = setTimeout(ok, 2500 + text.length * 120);
+u.onend = u.onerror = () => { clearTimeout(t); setTimeout(ok, 300); };
+window._utterance = u;
+speechSynthesis.speak(u);
+});
+}
+function listen() {
+return new Promise((ok, fail) => {
+const rec = new SR(); activeRec = rec;
+rec.lang = 'he-IL'; rec.interimResults = true; rec.maxAlternatives = 1;
+let text = '', err = '';
+const t = setTimeout(() => { try { rec.stop(); } catch (e) {} }, 20000);
+rec.onresult = e => { text = e.results[e.results.length - 1][0].transcript.trim() || text; $('state').textContent = text; };
+rec.onerror = e => { err = e.error; };
+rec.onend = () => {
+clearTimeout(t); $('ring').classList.remove('on'); $('state').textContent = '';
+if (activeRec === rec) activeRec = null;
+if (!text && err && err !== 'no-speech' && err !== 'aborted') fail(new Error(err)); else ok(text);
+};
+$('ring').classList.add('on'); $('state').textContent = 'מקשיב...';
+rec.start();
+});
+}
+async function ask(me, question, parse, retry) {
+for (let i = 0; i < 3; i++) {
+await say(i ? retry : question);
+if (me !== run) return null;
+const a = parse(await listen());
+if (me !== run) return null;
+if (a) return a;
+}
+throw new Error('no-answer');
+}
+async function startVoice() {
+if (!SR) { openPen(); $('penErr').textContent = 'הדפדפן הזה לא תומך בזיהוי דיבור. אפשר לדווח כאן בכתב.'; return; }
+stopVoice(); const me = run;
+const r = { vehicle: '', fault: '', wheel: '' }, text = t => t.trim();
+const heard = () => fill($('heard'), [['מספר רכב', r.vehicle], ['תקלה', r.fault], ['גלגל', r.wheel]].filter(x => x[1]));
+heard(); show('voice');
+$('toPen').hidden = false;
+$('toPen').onclick = () => openPen(r.vehicle, r.fault);
+try {
+r.vehicle = await ask(me, 'שלום, מה מספר הרכב?', vehicleFrom, 'לא שמעתי מספר. מה מספר הרכב?');
+if (!r.vehicle) return;
+heard();
+r.fault = await ask(me, 'תודה, מה התקלה?', text, 'לא שמעתי. מה התקלה?');
+if (!r.fault) return;
+heard();
+if (isPuncture(r.fault)) {
+r.wheel = await ask(me, 'באיזה גלגל?', text, 'לא שמעתי. באיזה גלגל?');
+if (!r.wheel) return;
+heard();
+}
+$('prompt').textContent = 'שולח...'; $('toPen').hidden = true;
+const s = await submit(r);
+if (me !== run) return;
+finish(r, s); say(MSG[s]);
+} catch (e) {
+if (me !== run) return;
+openPen(r.vehicle, r.fault);
+$('penErr').textContent = e.message === 'not-allowed' || e.message === 'service-not-allowed' ? 'אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן, או לדווח כאן בכתב.' : 'הזיהוי הקולי לא הצליח (' + e.message + '). אפשר להשלים את הדיווח בכתב.';
+}
+}
+let installEvent = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { $('install').hidden = true; });
+$('install').onclick = () => { $('install').hidden = true; if (installEvent) installEvent.prompt(); installEvent = null; };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+$('goPen').onclick = () => openPen();
+$('goMic').onclick = startVoice;
+$('back').onclick = $('home2').onclick = goHome;
+if (window.speechSynthesis) speechSynthesis.getVoices();
+addEventListener('online', flush);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); });
+show(driver ? 'home' : 'profile'); showQueue(); flush();
+</script>
+</body>
+</html>
