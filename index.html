@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#123e56">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="תקלות רכב">
 <title>דיווח תקלות רכב</title>
 <style>
@@ -51,7 +51,7 @@ dt{color:var(--muted);flex:none;width:100px}
 dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 #done{justify-content:center;text-align:center}
 #doneIcon{font-size:76px;line-height:1;color:var(--green)}
-#done.wait #doneIcon{color:#9a5a00} header h1{flex:1} header #gear{display:grid;place-items:center;width:44px;padding:0;border:0} #gear svg{width:26px} .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:14px 16px;margin:0;font-size:20px;min-height:64px} .row input{appearance:none;flex:none;width:58px;height:32px;padding:0;margin:0;border:0;border-radius:16px;background:#9aa5ab;position:relative;cursor:pointer;transition:background .15s} .row input::after{content:'';position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:right .15s} .row input:checked{background:#1a6fe0} .row input:checked::after{right:29px} .hint{color:var(--muted);margin:0;font-size:16px}
+#done.wait #doneIcon{color:#9a5a00} header h1{flex:1} header #gear{display:grid;place-items:center;width:44px;padding:0;border:0} #gear svg{width:26px} .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:14px 16px;margin:0;font-size:20px;min-height:64px} .row input{appearance:none;flex:none;width:58px;height:32px;padding:0;margin:0;border:0;border-radius:16px;background:#9aa5ab;position:relative;cursor:pointer;transition:background .15s} .row input::after{content:'';position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:right .15s} .row input:checked{background:#1a6fe0} .row input:checked::after{right:29px} .hint{color:var(--muted);margin:0;font-size:16px} #guide{position:fixed;inset:0;z-index:5;background:#0b1f2bb3;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto} #guide>div{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:440px;margin:auto} #guide ol{list-style:none;margin:14px 0 18px;padding:0;display:grid;gap:16px} #guide li{display:grid;grid-template-columns:34px 1fr 34px;gap:12px;align-items:start} #guide li>b:first-child{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center} #guide svg{width:32px;fill:none;stroke:#1a6fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} #guide small{display:block;color:var(--muted);font-size:16px}
 </style>
 </head>
 <body>
@@ -102,7 +102,7 @@ dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 <dl id="summary"></dl>
 <button class="primary" id="home2">למסך הראשי</button>
 </section>
-</main>
+</main><div id="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle" hidden><div><h2 id="guideTitle">הוספת האייקון למסך הבית</h2><ol><li><b>1</b><span>לחצו על כפתור השיתוף של הדפדפן<small>לא רואים אותו? לחצו קודם על כפתור התפריט שליד הכתובת, ואז על "שתף".</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/></svg></li><li><b>2</b><span>גללו למטה ולחצו על <b>"הוסף למסך הבית"</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></li><li><b>3</b><span>לחצו על <b>"הוסף"</b><small>אם מופיעה אפשרות לפתוח כיישום, השאירו אותה דלוקה.</small></span></li><li><b>4</b><span>מעכשיו פתחו מהאייקון החדש<small>ייתכן שתצטרכו למלא שוב שם וטלפון, פעם אחת.</small></span></li></ol><button class="primary" id="guideOk">הבנתי</button></div></div>
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzSZ2jhhDNlN58EyUM767Fm7MheZZ97962W40yO0cEHD64ZHdn8pTehPioSe1AJ3LY/exec';
 const $ = id => document.getElementById(id);
@@ -112,10 +112,10 @@ set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } cat
 };
 let driver = store.get('driver', null);
 let run = 0;
-let activeRec = null; let voiceOn = store.get('modes', {}).voice !== false;
+let activeRec = null; const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); let voiceOn = store.get('modes', {}).voice ?? !ios;
 function show(id) {
 document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id);
-$('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!voiceOn && ['pen', 'done'].includes(id)); $('gear').hidden = id === 'settings' || !driver; $('penWho').hidden = voiceOn; $('penWho').textContent = driver ? 'שלום, ' + driver.name : ''; $('home2').textContent = voiceOn ? 'למסך הראשי' : 'דיווח נוסף';
+$('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!voiceOn && ['pen', 'done'].includes(id)); $('gear').hidden = id === 'settings' || !driver; $('penWho').hidden = voiceOn; $('penWho').textContent = driver ? 'שלום, ' + driver.name : ''; if (ios && !navigator.standalone) { $(voiceOn ? 'who' : 'penWho').after($('install')); $('install').hidden = false; } $('home2').textContent = voiceOn ? 'למסך הראשי' : 'דיווח נוסף';
 if (id === 'home') {
 $('who').textContent = 'שלום, ' + driver.name;
 }
@@ -295,7 +295,7 @@ $('penErr').textContent = e.message === 'not-allowed' || e.message === 'service-
 let installEvent = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
 addEventListener('appinstalled', () => { $('install').hidden = true; });
-$('install').onclick = () => { $('install').hidden = true; if (installEvent) installEvent.prompt(); installEvent = null; };
+$('guideOk').onclick = () => { $('guide').hidden = true; }; $('install').onclick = () => { if (ios) { document.activeElement.blur(); $('guide').hidden = false; $('guideOk').focus(); return; } $('install').hidden = true; if (installEvent) installEvent.prompt(); installEvent = null; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 $('goPen').onclick = () => openPen();
 $('goMic').onclick = startVoice; $('editDriver').onclick = editDriver; $('gear').onclick = () => { if (!$('settings').hidden) return goHome(); stopVoice(); $('setVoice').checked = voiceOn; show('settings'); }; $('setVoice').onchange = e => { voiceOn = e.target.checked; store.set('modes', { voice: voiceOn }); };
