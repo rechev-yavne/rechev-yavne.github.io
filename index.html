@@ -115,7 +115,7 @@ let run = 0;
 let activeRec = null; let voiceOn = store.get('modes', {}).voice !== false;
 function show(id) {
 document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id);
-$('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!voiceOn && ['pen', 'done'].includes(id)); $('editDriver').hidden = !driver; $('home2').textContent = voiceOn ? 'למסך הראשי' : 'דיווח נוסף';
+$('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!voiceOn && ['pen', 'done'].includes(id)); $('gear').hidden = id === 'settings' || !driver; $('home2').textContent = voiceOn ? 'למסך הראשי' : 'דיווח נוסף';
 if (id === 'home') {
 $('who').textContent = 'שלום, ' + driver.name + ' ';
 const b = document.createElement('button');
