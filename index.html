@@ -117,11 +117,7 @@ function show(id) {
 document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id);
 $('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!voiceOn && ['pen', 'done'].includes(id)); $('gear').hidden = id === 'settings' || !driver; $('home2').textContent = voiceOn ? 'למסך הראשי' : 'דיווח נוסף';
 if (id === 'home') {
-$('who').textContent = 'שלום, ' + driver.name + ' ';
-const b = document.createElement('button');
-b.className = 'link'; b.textContent = 'שינוי פרטים';
-b.onclick = editDriver;
-$('who').append(b);
+$('who').textContent = 'שלום, ' + driver.name;
 }
 scrollTo(0, 0);
 }
