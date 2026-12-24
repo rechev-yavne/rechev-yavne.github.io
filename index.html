@@ -51,11 +51,11 @@ dt{color:var(--muted);flex:none;width:100px}
 dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 #done{justify-content:center;text-align:center}
 #doneIcon{font-size:76px;line-height:1;color:var(--green)}
-#done.wait #doneIcon{color:#9a5a00}
+#done.wait #doneIcon{color:#9a5a00} header h1{flex:1} header #gear{display:grid;place-items:center;width:44px;padding:0;border:0} #gear svg{width:26px} .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:14px 16px;margin:0;font-size:20px;min-height:64px} .row input{appearance:none;flex:none;width:58px;height:32px;padding:0;margin:0;border:0;border-radius:16px;background:#9aa5ab;position:relative;cursor:pointer;transition:background .15s} .row input::after{content:'';position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:right .15s} .row input:checked{background:#1a6fe0} .row input:checked::after{right:29px} .hint{color:var(--muted);margin:0;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1>דיווח תקלות רכב</h1><button id="back" hidden>חזרה</button></header>
+<header><h1>דיווח תקלות רכב</h1><button id="back" hidden>חזרה</button><button id="gear" aria-label="הגדרות" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="4.6" stroke-dasharray="3.1 3.18" d="M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16"/><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="3.6"/></svg></button></header>
 <div id="queue" role="status" hidden></div>
 <main>
 <section id="profile" hidden>
@@ -94,9 +94,9 @@ dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 <p id="prompt"></p>
 <p id="state" role="status"></p>
 <dl id="heard" hidden></dl>
-<button class="plain" id="toPen">מעבר לכתיבה</button>
+<button class="primary" id="again" hidden></button><button class="plain" id="toPen">מעבר לכתיבה</button>
 </section>
-<section id="done" hidden>
+<section id="settings" hidden><h2>הגדרות</h2><label class="row">דיווח קולי<input type="checkbox" role="switch" id="setVoice"></label><label class="row">דיווח בכתב<input type="checkbox" role="switch" id="setPen"></label><p class="hint">כשרק אפשרות אחת פעילה, האפליקציה נפתחת ישר בדיווח.</p><div class="error-slot"><p class="err" id="setErr" role="alert"></p></div><button class="plain" id="editDriver">שינוי שם וטלפון</button></section><section id="done" hidden>
 <div id="doneIcon" aria-hidden="true"></div>
 <h2 id="doneText" role="status"></h2>
 <dl id="summary"></dl>
@@ -112,15 +112,15 @@ set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } cat
 };
 let driver = store.get('driver', null);
 let run = 0;
-let activeRec = null;
+let activeRec = null; let modes = store.get('modes', { voice: true, pen: true }); const only = () => modes.voice && modes.pen ? '' : modes.pen ? 'pen' : 'voice';
 function show(id) {
 document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id);
-$('back').hidden = id === 'home' || (id === 'profile' && !driver);
+$('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!!only() && ['pen', 'voice', 'done'].includes(id)); $('gear').hidden = id === 'settings' || id === 'profile'; $('home2').textContent = only() ? 'דיווח נוסף' : 'למסך הראשי';
 if (id === 'home') {
 $('who').textContent = 'שלום, ' + driver.name + ' ';
 const b = document.createElement('button');
 b.className = 'link'; b.textContent = 'שינוי פרטים';
-b.onclick = () => { $('name').value = driver.name; $('phone').value = driver.phone; show('profile'); };
+b.onclick = editDriver;
 $('who').append(b);
 }
 scrollTo(0, 0);
@@ -130,7 +130,7 @@ run++;
 if (activeRec) { try { activeRec.abort(); } catch (e) {} activeRec = null; }
 if (window.speechSynthesis) speechSynthesis.cancel();
 }
-function goHome() { stopVoice(); show(driver ? 'home' : 'profile'); }
+function editDriver() { $('name').value = driver.name; $('phone').value = driver.phone; show('profile'); } function goHome() { stopVoice(); if (!driver) return show('profile'); if (only() === 'pen') return openPen(); if (only() === 'voice') return startVoice(); show('home'); }
 const isPuncture = t => t.replace(/[^א-ת]/g, '').includes('פנצר');
 const fullFault = r => r.wheel ? r.fault + ' - גלגל: ' + r.wheel : r.fault;
 function uuid() {
@@ -199,7 +199,7 @@ const digits = phone.replace(/\D/g, '');
 if (!name) { $('profileErr').textContent = 'יש למלא את שם הנהג'; $('name').focus(); return; }
 if (digits.length < 9 || digits.length > 12) { $('profileErr').textContent = 'יש למלא מספר טלפון תקין'; $('phone').focus(); return; }
 $('profileErr').textContent = '';
-driver = { name: name, phone: phone }; store.set('driver', driver); show('home');
+driver = { name: name, phone: phone }; store.set('driver', driver); goHome();
 };
 function openPen(v, f) {
 stopVoice();
@@ -227,14 +227,14 @@ finish(r, s);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function say(text) {
 $('prompt').textContent = text; $('state').textContent = ''; $('ring').classList.remove('on');
-return new Promise(ok => {
+return new Promise((ok, fail) => {
 if (!window.speechSynthesis) return setTimeout(ok, 1200);
 const u = new SpeechSynthesisUtterance(text);
 u.lang = 'he-IL';
 const v = speechSynthesis.getVoices().find(x => /^(he|iw)/i.test(x.lang));
 if (v) u.voice = v;
 const t = setTimeout(ok, 2500 + text.length * 120);
-u.onend = u.onerror = () => { clearTimeout(t); ok(); };
+u.onend = u.onerror = e => { clearTimeout(t); if (e && e.error === 'not-allowed' && !(navigator.userActivation && navigator.userActivation.hasBeenActive)) fail(new Error('tap')); else ok(); };
 window._utterance = u;
 speechSynthesis.speak(u);
 });
@@ -266,13 +266,13 @@ if (a) return a;
 }
 throw new Error('no-answer');
 }
-async function startVoice() {
-if (!SR) { openPen(); $('penErr').textContent = 'הדפדפן הזה לא תומך בזיהוי דיבור. אפשר לדווח כאן בכתב.'; return; }
+function voicePause(msg, label) { stopVoice(); show('voice'); $('ring').classList.remove('on'); $('prompt').textContent = msg; $('state').textContent = ''; $('heard').hidden = $('toPen').hidden = true; $('again').textContent = label; $('again').hidden = !label; } async function startVoice() {
+if (!SR) { if (only()) return voicePause('הדפדפן הזה לא תומך בזיהוי דיבור. אפשר להפעיל דיווח בכתב בהגדרות.', ''); openPen(); $('penErr').textContent = 'הדפדפן הזה לא תומך בזיהוי דיבור. אפשר לדווח כאן בכתב.'; return; }
 stopVoice(); const me = run;
 const r = { vehicle: '', fault: '', wheel: '' }, text = t => t.trim().replace(/(^|[^א-ת])(ו?)ה?אבישרים(?![א-ת])/g, '$1$2הוישרים');
 const heard = () => fill($('heard'), [['מספר רכב', r.vehicle], ['תקלה', r.fault], ['גלגל', r.wheel]].filter(x => x[1]));
 heard(); show('voice');
-$('toPen').hidden = false;
+$('toPen').hidden = only() === 'voice'; $('again').hidden = true;
 $('toPen').onclick = () => openPen(r.vehicle, r.fault);
 try {
 r.vehicle = await ask(me, 'שלום, מה מספר הרכב?', vehicleFrom, 'לא שמעתי מספר. מה מספר הרכב?');
@@ -292,7 +292,7 @@ if (me !== run) return;
 finish(r, s); say(MSG[s]);
 } catch (e) {
 if (me !== run) return;
-openPen(r.vehicle, r.fault);
+if (only() === 'voice') return e.message === 'tap' ? voicePause('לחצו כדי להתחיל בדיווח', 'התחלה') : voicePause(/not-allowed/.test(e.message) ? 'אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן.' : 'הדיווח לא נקלט', 'ניסיון נוסף'); openPen(r.vehicle, r.fault);
 $('penErr').textContent = e.message === 'not-allowed' || e.message === 'service-not-allowed' ? 'אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן, או לדווח כאן בכתב.' : 'הזיהוי הקולי לא הצליח (' + e.message + '). אפשר להשלים את הדיווח בכתב.';
 }
 }
@@ -302,12 +302,12 @@ addEventListener('appinstalled', () => { $('install').hidden = true; });
 $('install').onclick = () => { $('install').hidden = true; if (installEvent) installEvent.prompt(); installEvent = null; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 $('goPen').onclick = () => openPen();
-$('goMic').onclick = startVoice;
+$('goMic').onclick = $('again').onclick = startVoice; $('editDriver').onclick = editDriver; $('gear').onclick = () => { stopVoice(); $('setVoice').checked = modes.voice; $('setPen').checked = modes.pen; $('setErr').textContent = ''; show('settings'); }; $('setVoice').onchange = $('setPen').onchange = e => { const v = $('setVoice').checked, p = $('setPen').checked; if (!v && !p) { e.target.checked = true; $('setErr').textContent = 'לפחות אפשרות אחת צריכה להישאר פעילה'; return; } $('setErr').textContent = ''; modes = { voice: v, pen: p }; store.set('modes', modes); };
 $('back').onclick = $('home2').onclick = goHome;
 if (window.speechSynthesis) speechSynthesis.getVoices();
 addEventListener('online', flush);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); });
-show(driver ? 'home' : 'profile'); showQueue(); flush();
+goHome(); showQueue(); flush();
 </script>
 </body>
 </html>
