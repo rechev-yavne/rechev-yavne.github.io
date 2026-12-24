@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#123e56">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,"Segoe UI",Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
-header{background:var(--navy);color:#fff;padding:14px 18px;padding-top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:12px}
+html{scroll-padding-top:90px} header{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff;padding:14px 18px;padding-top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:12px}
 header h1{font-size:20px;margin:0}
 header button{background:none;border:1px solid #ffffff88;color:#fff;border-radius:8px;font:inherit;font-size:16px;padding:8px 14px;min-height:44px}
 #queue{padding:10px 18px;font-size:16px;background:#ffe9c7}
@@ -115,7 +115,7 @@ let run = 0;
 let activeRec = null; let modes = store.get('modes', { voice: true, pen: true }); const only = () => modes.voice && modes.pen ? '' : modes.pen ? 'pen' : 'voice';
 function show(id) {
 document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id);
-$('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!!only() && ['pen', 'voice', 'done'].includes(id)); $('gear').hidden = id === 'settings' || id === 'profile'; $('home2').textContent = only() ? 'דיווח נוסף' : 'למסך הראשי';
+$('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!!only() && ['pen', 'voice', 'done'].includes(id)); $('gear').hidden = !driver; $('home2').textContent = only() ? 'דיווח נוסף' : 'למסך הראשי';
 if (id === 'home') {
 $('who').textContent = 'שלום, ' + driver.name + ' ';
 const b = document.createElement('button');
@@ -302,7 +302,7 @@ addEventListener('appinstalled', () => { $('install').hidden = true; });
 $('install').onclick = () => { $('install').hidden = true; if (installEvent) installEvent.prompt(); installEvent = null; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 $('goPen').onclick = () => openPen();
-$('goMic').onclick = $('again').onclick = startVoice; $('editDriver').onclick = editDriver; $('gear').onclick = () => { stopVoice(); $('setVoice').checked = modes.voice; $('setPen').checked = modes.pen; $('setErr').textContent = ''; show('settings'); }; $('setVoice').onchange = $('setPen').onchange = e => { const v = $('setVoice').checked, p = $('setPen').checked; if (!v && !p) { e.target.checked = true; $('setErr').textContent = 'לפחות אפשרות אחת צריכה להישאר פעילה'; return; } $('setErr').textContent = ''; modes = { voice: v, pen: p }; store.set('modes', modes); };
+$('goMic').onclick = $('again').onclick = startVoice; $('editDriver').onclick = editDriver; $('gear').onclick = () => { if (!$('settings').hidden) return goHome(); stopVoice(); $('setVoice').checked = modes.voice; $('setPen').checked = modes.pen; $('setErr').textContent = ''; show('settings'); }; $('setVoice').onchange = $('setPen').onchange = e => { const v = $('setVoice').checked, p = $('setPen').checked; if (!v && !p) { e.target.checked = true; $('setErr').textContent = 'לפחות אפשרות אחת צריכה להישאר פעילה'; return; } $('setErr').textContent = ''; modes = { voice: v, pen: p }; store.set('modes', modes); };
 $('back').onclick = $('home2').onclick = goHome;
 if (window.speechSynthesis) speechSynthesis.getVoices();
 addEventListener('online', flush);
