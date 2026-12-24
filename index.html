@@ -234,7 +234,7 @@ u.lang = 'he-IL';
 const v = speechSynthesis.getVoices().find(x => /^(he|iw)/i.test(x.lang));
 if (v) u.voice = v;
 const t = setTimeout(ok, 2500 + text.length * 120);
-u.onend = u.onerror = () => { clearTimeout(t); setTimeout(ok, 300); };
+u.onend = u.onerror = () => { clearTimeout(t); ok(); };
 window._utterance = u;
 speechSynthesis.speak(u);
 });
@@ -269,7 +269,7 @@ throw new Error('no-answer');
 async function startVoice() {
 if (!SR) { openPen(); $('penErr').textContent = 'הדפדפן הזה לא תומך בזיהוי דיבור. אפשר לדווח כאן בכתב.'; return; }
 stopVoice(); const me = run;
-const r = { vehicle: '', fault: '', wheel: '' }, text = t => t.trim();
+const r = { vehicle: '', fault: '', wheel: '' }, text = t => t.trim().replace(/(^|[^א-ת])(ו?)ה?אבישרים(?![א-ת])/g, '$1$2הוישרים');
 const heard = () => fill($('heard'), [['מספר רכב', r.vehicle], ['תקלה', r.fault], ['גלגל', r.wheel]].filter(x => x[1]));
 heard(); show('voice');
 $('toPen').hidden = false;
