@@ -50,6 +50,7 @@ dl div+div{border-top:1px solid #dbe4e8}
 dt{color:var(--muted);flex:none;width:100px}
 dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 #done{justify-content:center;text-align:center}
+#confirm{justify-content:center}#count{text-align:center;font-size:28px}#bar{height:12px;border-radius:6px;background:#cfdbe1;overflow:hidden}#bar i{display:block;height:100%;background:var(--green);transform-origin:right}#fixPen{background:#b4530f;color:#fff;border:0;border-radius:18px;font:inherit;font-size:26px;font-weight:700;min-height:110px;width:100%}
 #doneIcon{font-size:76px;line-height:1;color:var(--green)}
 #done.wait #doneIcon{color:#9a5a00} header h1{flex:1} header #gear{display:grid;place-items:center;width:44px;padding:0;border:0} #gear svg{width:26px} .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:14px 16px;margin:0;font-size:20px;min-height:64px} .row input{appearance:none;flex:none;width:58px;height:32px;padding:0;margin:0;border:0;border-radius:16px;background:#9aa5ab;position:relative;cursor:pointer;transition:background .15s} .row input::after{content:'';position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:right .15s} .row input:checked{background:#1a6fe0} .row input:checked::after{right:29px} .hint{color:var(--muted);margin:0;font-size:16px} #guide{position:fixed;inset:0;z-index:5;background:#0b1f2bb3;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto} #guide>div{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:440px;margin:auto} #guide ol{list-style:none;margin:14px 0 18px;padding:0;display:grid;gap:16px} #guide li{display:grid;grid-template-columns:34px 1fr 34px;gap:12px;align-items:start} #guide li>b:first-child{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center} #guide svg{width:32px;fill:none;stroke:#1a6fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} #guide small{display:block;color:var(--muted);font-size:16px}
 </style>
@@ -96,6 +97,13 @@ dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 <dl id="heard" hidden></dl>
 <button class="plain" id="toPen">מעבר לכתיבה</button>
 </section>
+<section id="confirm" hidden>
+<h2 id="count"></h2>
+<div id="bar"><i></i></div>
+<dl id="check"></dl>
+<button id="fixPen">רגע, לתקן</button>
+<p class="hint" style="font-size:inherit;text-align:center">הכול נכון? לא צריך ללחוץ על כלום.</p>
+</section>
 <section id="settings" hidden><h2>הגדרות</h2><label class="row">דיווח קולי<input type="checkbox" role="switch" id="setVoice"></label><p class="hint">כשהדיווח הקולי כבוי, האפליקציה נפתחת ישר בדיווח בכתב.</p><button class="plain" id="editDriver">שינוי שם וטלפון</button></section><section id="done" hidden>
 <div id="doneIcon" aria-hidden="true"></div>
 <h2 id="doneText" role="status"></h2>
@@ -112,7 +120,7 @@ set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } cat
 };
 let driver = store.get('driver', null);
 let run = 0;
-let activeRec = null; const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); let voiceOn = store.get('modes', {}).voice ?? !ios;
+let activeRec = null; let countdown = 0, sendNow = null; const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); let voiceOn = store.get('modes', {}).voice ?? !ios;
 function show(id) {
 document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id);
 $('back').hidden = id === 'home' || (id === 'profile' && !driver) || (!voiceOn && ['pen', 'done'].includes(id)); $('gear').hidden = id === 'settings' || !driver; $('penWho').hidden = voiceOn; $('penWho').textContent = driver ? 'שלום, ' + driver.name : ''; if (ios && !navigator.standalone) { $(voiceOn ? 'who' : 'penWho').after($('install')); $('install').hidden = false; } $('home2').textContent = voiceOn ? 'למסך הראשי' : 'דיווח נוסף';
@@ -122,7 +130,7 @@ $('who').textContent = 'שלום, ' + driver.name;
 scrollTo(0, 0);
 }
 function stopVoice() {
-run++;
+run++; clearInterval(countdown); sendNow = null;
 if (activeRec) { try { activeRec.abort(); } catch (e) {} activeRec = null; }
 player.pause();
 if (window.speechSynthesis) speechSynthesis.cancel();
@@ -170,8 +178,9 @@ showQueue();
 }
 flushing = false; showQueue();
 }
+const makeReport = r => ({ id: uuid(), time: new Date().toISOString(), driver: driver.name, phone: driver.phone, vehicle: r.vehicle, fault: fullFault(r) });
 async function submit(r) {
-const report = { id: uuid(), time: new Date().toISOString(), driver: driver.name, phone: driver.phone, vehicle: r.vehicle, fault: fullFault(r) };
+const report = makeReport(r);
 if (await post(report)) return 'sent';
 const ok = store.set('queue', [...store.get('queue', []), report]);
 showQueue();
@@ -198,9 +207,9 @@ if (digits.length < 9 || digits.length > 12) { $('profileErr').textContent = 'י
 $('profileErr').textContent = '';
 driver = { name: name, phone: phone }; store.set('driver', driver); goHome();
 };
-function openPen(v, f) {
+function openPen(v, f, w) {
 stopVoice();
-$('vehicle').value = v || ''; $('fault').value = f || ''; $('wheel').value = ''; $('penErr').textContent = '';
+$('vehicle').value = v || ''; $('fault').value = f || ''; $('wheel').value = w || ''; $('penErr').textContent = '';
 $('wheelBox').hidden = !isPuncture(f || '');
 show('pen'); (v ? $('fault') : $('vehicle')).focus();
 }
@@ -305,15 +314,33 @@ r.wheel = await ask(me, 'באיזה גלגל?', text, 'לא שמעתי. באיז
 if (!r.wheel) return;
 heard();
 }
-$('prompt').textContent = 'שולח...'; $('toPen').hidden = true;
-const s = await submit(r);
-if (me !== run) return;
-finish(r, s); say(MSG[s]);
+sendAfterPause(me, r);
 } catch (e) {
 if (me !== run) return;
 openPen(r.vehicle, r.fault);
 $('penErr').textContent = e.message === 'not-allowed' || e.message === 'service-not-allowed' ? 'אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן, או לדווח כאן בכתב.' : 'הזיהוי הקולי לא הצליח (' + e.message + '). אפשר להשלים את הדיווח בכתב.';
 }
+}
+// דיווח קולי נשלח לבד אחרי 5 שניות, אלא אם הנהג עוצר כדי לתקן
+function sendAfterPause(me, r) {
+const until = Date.now() + 5000, tick = () => { const n = Math.ceil((until - Date.now()) / 1000); if (n > 0) $('count').textContent = 'הדיווח נשלח בעוד ' + n; else sendNow(); };
+fill($('check'), [['מספר רכב', r.vehicle], ['תקלה', fullFault(r)]]);
+$('fixPen').disabled = false; $('fixPen').onclick = () => openPen(r.vehicle, r.fault, r.wheel);
+sendNow = async leaving => {
+clearInterval(countdown); sendNow = null;
+$('count').textContent = 'שולח...'; $('fixPen').disabled = true;
+let s;
+if (leaving) { // האפליקציה נסגרת או יורדת לרקע: קודם שומרים בטלפון, ואז שולחים
+const report = makeReport(r);
+s = store.set('queue', [...store.get('queue', []), report]) ? 'saved' : 'failed';
+await flush();
+if (s === 'saved' && !store.get('queue', []).some(x => x.id === report.id)) s = 'sent';
+} else s = await submit(r);
+if (me !== run) return;
+finish(r, s); say(MSG[s]);
+};
+show('confirm'); tick(); countdown = setInterval(tick, 200);
+$('bar').firstChild.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 5000, fill: 'forwards' });
 }
 let installEvent = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
@@ -325,7 +352,7 @@ $('goMic').onclick = startVoice; $('editDriver').onclick = editDriver; $('gear')
 $('back').onclick = $('home2').onclick = goHome;
 if (window.speechSynthesis) speechSynthesis.getVoices();
 addEventListener('online', flush);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); else if (sendNow) sendNow(true); });
 goHome(); showQueue(); flush();
 </script>
 </body>
